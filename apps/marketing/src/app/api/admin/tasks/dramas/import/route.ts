@@ -1,4 +1,4 @@
-// @input  -- POST {platform, title, language?, platformDramaId} after 查剧, by an email on TASK_ADMIN_EMAILS
+// @input  -- POST {platform, title, language?, platformDramaId} after 查剧, by an email on TASK_ADMIN_EMAILS; also the clip expert's bearer token (service-token.ts)
 // @output -- the new draft drama's id, whether its details came from the theater's own page or only from 北斗, and whether its cover was copied into R2; 409 with the listed drama's id when it is already here
 // @pos    -- step 2 of the one-step listing: the operator goes on to upload clips and set the promo link
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
@@ -27,7 +27,7 @@ const DETAILS_MIN_MS = 3_000;
 
 export async function POST(request: Request): Promise<Response> {
   const started = Date.now();
-  const mutation = await readAdminMutation(request, 2_048);
+  const mutation = await readAdminMutation(request, 2_048, { allowService: true });
   if (!mutation.ok) return mutation.response;
   const parsed = dramaImportSchema.safeParse(mutation.value.body);
   if (!parsed.success) return invalidInput(parsed.error.issues);

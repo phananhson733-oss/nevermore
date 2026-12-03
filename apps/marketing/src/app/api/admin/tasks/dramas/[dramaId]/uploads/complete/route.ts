@@ -1,4 +1,4 @@
-// @input  -- POST {purpose: asset, assetId, posterKey?} or {purpose: cover, objectKey} after the browser's PUT to R2 finished
+// @input  -- POST {purpose: asset, assetId, posterKey?} or {purpose: cover, objectKey} after the browser's PUT to R2 finished; also the clip expert's bearer token (service-token.ts)
 // @output -- the asset marked ready (404 if it was deleted meanwhile) with its poster still when R2 has a valid one, or the drama pointed at its new cover, once R2 confirms the object; the old cover file is kept (see setDramaCover)
 // @pos    -- step 2 of an upload: nothing is shown to promoters until R2 has the file at the declared size and type
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
@@ -63,7 +63,7 @@ export async function POST(
   // Keys and the row's drama_id are lowercase; a hand-typed uppercase id
   // must build the same keys, or the still's check would refuse the row.
   const dramaId = (await context.params).dramaId.toLowerCase();
-  const mutation = await readAdminMutation(request, 1_024);
+  const mutation = await readAdminMutation(request, 1_024, { allowService: true });
   if (!mutation.ok) return mutation.response;
   if (!isUuid(dramaId)) return privateError("not_found", 404);
   const parsed = uploadCompleteSchema.safeParse(mutation.value.body);

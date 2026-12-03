@@ -1,5 +1,5 @@
 // @input  -- a TaskDb and admin or visitor requests already parsed by contracts.ts
-// @output -- dramas (with their optional platform link) and their clip assets: the public grid, one card per published drama fronted by its first matching clip (filtered by a tag, typed in part and in any case, with this week's hot dramas, each drama's clip count, and each listed drama's details and clips with their types and stills) and its filter choices (tags included), the drama list and detail, the reader's drama page (/watch/<id>: cover, synopsis, trailer, whether there is a platform link, never the link itself), and the admin reads and writes (a clip's 推荐文案 and hashtags among them, set at upload or edited later, which the dialog's clips carry too), including a drama imported from 查剧 (北斗 through the 选剧台 lookup, filled in from the theater's own page) and one already listed filled in again from it (从官网补全)
+// @output -- dramas (with their optional platform link) and their clip assets: the public grid, one card per published drama fronted by its first matching clip (filtered by a tag, typed in part and in any case, with this week's hot dramas, each drama's clip count, and each listed drama's details and clips with their types and stills) and its filter choices (tags included), the drama list and detail, the reader's drama page (/watch/<id>: cover, synopsis, trailer, whether there is a platform link, never the link itself), and the admin reads and writes (a clip's 推荐文案 and hashtags among them, set at upload or edited later, which the dialog's clips carry too), including a drama imported from 查剧 (北斗 through the 选剧台 lookup, filled in from the theater's own page) and one already listed filled in again from it (从官网补全); a status change that may be limited to dramas now in given statuses (onlyFrom)
 // @pos    -- every SQL statement on task_center.dramas and task_center.drama_assets
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
@@ -795,20 +795,39 @@ export async function refillDrama(db: TaskDb, id: string, drama: ImportedDrama):
   return rowCount === 0 ? { ok: false, code: "not_found" } : { ok: true };
 }
 
+export type DramaStatusResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly code: "not_found" }
+  | { readonly ok: false; readonly code: "status_unchanged"; readonly current: DramaStatus };
+
+/**
+ * Sets a drama's status. With `onlyFrom`, only a drama now in one of those
+ * statuses changes (the clip expert publishes a draft but never a take-down);
+ * any other is left as it is and its status handed back.
+ */
 export async function setDramaStatus(
   db: TaskDb,
   id: string,
   status: DramaStatus,
-): Promise<DramaWriteResult> {
+  onlyFrom?: readonly DramaStatus[],
+): Promise<DramaStatusResult> {
   const { rowCount } = await db.query(
     `update task_center.dramas
         set status = $2,
             listed_at = case when $2 = 'published' then coalesce(listed_at, now()) else listed_at end,
             updated_at = now()
-      where id = $1`,
-    [id, status],
+      where id = $1 and ($3::text[] is null or status = any($3::text[]))`,
+    [id, status, onlyFrom ?? null],
   );
-  return rowCount === 0 ? { ok: false, code: "not_found" } : { ok: true };
+  if (rowCount !== 0) return { ok: true };
+  if (onlyFrom === undefined) return { ok: false, code: "not_found" };
+  const { rows } = await db.query<{ status: DramaStatus }>(
+    `select status from task_center.dramas where id = $1`,
+    [id],
+  );
+  return rows[0] === undefined
+    ? { ok: false, code: "not_found" }
+    : { ok: false, code: "status_unchanged", current: rows[0].status };
 }
 
 /**

@@ -1,5 +1,5 @@
 // @input  -- zod
-// @output -- claim channels, account platforms and statuses, drama audiences, clip types, suggested genres, the 选剧台 lookup's platforms and languages (and which platforms 查剧 also reads from their own site), the platform drama id shape, a calendar day (YYYY-MM-DD) check, upload limits, a clip's 推荐文案 limits and the hashtag parsing the admin upload box, the clip editor and the server share, and the parsers admin and promoter requests go through
+// @output -- claim channels, account platforms and statuses, drama audiences, clip types, suggested genres, the 选剧台 lookup's platforms and languages (and which platforms 查剧 also reads from their own site), the platform drama id shape, a calendar day (YYYY-MM-DD) check, upload limits, a clip's 推荐文案 limits and the hashtag parsing the admin upload box, the clip editor and the server share, and the parsers admin and promoter requests go through (the status change with its optional onlyFrom)
 // @pos    -- the task center's request contract; the SQL checks in db/tasks repeat these limits
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
@@ -225,7 +225,11 @@ export const dramaImportSchema = z
 export type DramaImport = z.infer<typeof dramaImportSchema>;
 
 export const dramaStatusInputSchema = z
-  .object({ status: z.enum(DRAMA_STATUSES) })
+  .object({
+    status: z.enum(DRAMA_STATUSES),
+    // Change only a drama now in one of these (the clip expert: publish a draft, never a take-down).
+    onlyFrom: z.array(z.enum(DRAMA_STATUSES)).min(1).max(DRAMA_STATUSES.length).optional(),
+  })
   .strict();
 
 /** A clip's 推荐文案 at most this long: TikTok's caption limit. The SQL check repeats it. */
