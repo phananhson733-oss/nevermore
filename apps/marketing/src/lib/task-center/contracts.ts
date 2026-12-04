@@ -1,5 +1,5 @@
 // @input  -- zod
-// @output -- claim channels, account platforms and statuses, drama categories (the audience column), clip types, suggested genres, the 选剧台 lookup's platforms and languages (and which platforms 查剧 also reads from their own site), the theaters only ever typed in by hand (Webeye 端原生), the platform drama id shape, a calendar day (YYYY-MM-DD) check, upload limits, a clip's 推荐文案 limits and the hashtag parsing the admin upload box, the clip editor and the server share, and the parsers admin and promoter requests go through (the status change with its optional onlyFrom, and the Category fill with its optional genre and overwrite)
+// @output -- claim channels, account platforms and statuses, drama categories (the audience column), clip types, suggested genres, the 选剧台 lookup's platforms and languages (and which platforms 查剧 also reads from their own site), the theaters only ever typed in by hand (Webeye 端原生), the platform drama id shape, a calendar day (YYYY-MM-DD) check, upload limits, what one 批量导出 ZIP may hold (ZIP_CLIP_LIMIT clips, MAX_ZIP_CLIP_BYTES) and whether a drama's clips fit (canZip), a clip's 推荐文案 limits and the hashtag parsing the admin upload box, the clip editor and the server share, and the parsers admin and promoter requests go through (the status change with its optional onlyFrom, and the Category fill with its optional genre and overwrite)
 // @pos    -- the task center's request contract; the SQL checks in db/tasks repeat these limits
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
@@ -130,6 +130,25 @@ export const CONTENT_TYPE_EXTENSIONS: Readonly<Record<UploadContentType, string>
 /** Under R2's single-PUT ceiling of about 5 GiB, with room to spare. */
 export const MAX_VIDEO_BYTES = 4 * 1024 ** 3;
 export const MAX_IMAGE_BYTES = 20 * 1024 ** 2;
+
+/** 批量导出 packs 系列资源 1 to this many into one ZIP. */
+export const ZIP_CLIP_LIMIT = 10;
+/**
+ * Clip bytes one ZIP may hold: under the 4 GiB a classic ZIP can address,
+ * with room for its headers. Real dramas are far below (2026-12-04: the
+ * largest first ten clips were 410 MB); beyond it 批量导出 is not offered.
+ */
+export const MAX_ZIP_CLIP_BYTES = 4_000_000_000;
+
+/** The clips 批量导出 takes: the first ZIP_CLIP_LIMIT, in the order 系列资源 numbers them. */
+export function zipBatch<T>(clips: readonly T[]): readonly T[] {
+  return clips.slice(0, ZIP_CLIP_LIMIT);
+}
+
+/** Whether 批量导出 is offered: two clips or more, and their bytes within one ZIP. */
+export function canZip(clips: readonly { readonly byteSize: number }[]): boolean {
+  return clips.length > 1 && zipBatch(clips).reduce((sum, clip) => sum + clip.byteSize, 0) <= MAX_ZIP_CLIP_BYTES;
+}
 
 export const PAGE_SIZE = 24;
 
