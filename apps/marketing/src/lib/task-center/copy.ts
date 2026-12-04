@@ -1,5 +1,5 @@
 // @input  -- the page locale ("en" or "zh")
-// @output -- every visitor-facing string of /tasks (the drama grid and its drama dialog), /tasks/<id>, /promotions, /earnings and the reader's drama page /watch/<id>, audience, genre, clip-type and platform labels, a clip's title with machine names (UUIDs, hashes) left out, the Chinese labels the admin pages share, and the two promo links' URLs (/t/<code> and /t/<code>/go); the how-to's last step points at My Earnings only while PROMOTER_PAGES_VISIBLE is on, and its link steps show only while PROMO_LINKS_VISIBLE is on
+// @output -- every visitor-facing string of /tasks (the drama grid and its drama dialog), /tasks/<id>, /promotions, /earnings and the reader's drama page /watch/<id>, Category (the audience column), genre, clip-type and platform labels, a clip's title with machine names (UUIDs, hashes) left out, the Chinese labels the admin pages share, and the two promo links' URLs (/t/<code> and /t/<code>/go); the how-to's last step points at My Earnings only while PROMOTER_PAGES_VISIBLE is on, and its link steps show only while PROMO_LINKS_VISIBLE is on
 // @pos    -- task center copy, kept beside the code like the waitlist page's; the admin pages are Chinese only
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
@@ -137,11 +137,17 @@ const en = {
   searchClips: "Search by drama or clip",
   searchLabel: "Search",
   theaterField: "Platform",
-  genreField: "Genre",
+  categoryField: "Category",
   tagField: "Tag",
   tagPlaceholder: "Type or pick a tag",
   tagNoMatch: "No matching tags",
-  audience: { female: "Female", male: "Male" } as Readonly<Record<DramaAudience, string>>,
+  audience: {
+    male: "Male-Oriented",
+    female: "Female-Oriented",
+    bl: "BL (Boys' Love)",
+    gl: "GL (Girls' Love)",
+    general: "General",
+  } as Readonly<Record<DramaAudience, string>>,
   clipType: {
     recap: "Recap",
     mixcut: "Mixcut",
@@ -273,11 +279,11 @@ const zh: TaskCopy = {
   searchClips: "按剧名或素材名搜索",
   searchLabel: "搜索",
   theaterField: "剧场",
-  genreField: "题材",
+  categoryField: "内容分类",
   tagField: "标签",
   tagPlaceholder: "输入或选择标签",
   tagNoMatch: "没有匹配的标签",
-  audience: { female: "女频", male: "男频" },
+  audience: { male: "男频向", female: "女频向", bl: "男男恋爱", gl: "女女恋爱", general: "综合向" },
   clipType: {
     recap: "解说",
     mixcut: "混剪",

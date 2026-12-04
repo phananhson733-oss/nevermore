@@ -1,5 +1,5 @@
 // @input  -- the zod inputs in contracts.ts
-// @output -- proof that 题材 refuses audience words, that the platform link is optional and only a full https URL is taken, that 查剧 takes only platforms and languages 选剧台 knows, that a clip update needs a field and leaves the others alone, that an upload takes the same 推荐文案 and hashtags as an edit, and how a 推荐文案's hashtags are read from what an admin types or pastes
+// @output -- proof that 题材 refuses audience words, that 内容分类 takes exactly the five categories, that the platform link is optional and only a full https URL is taken, that 查剧 takes only platforms and languages 选剧台 knows, that a clip update needs a field and leaves the others alone, that an upload takes the same 推荐文案 and hashtags as an edit, and how a 推荐文案's hashtags are read from what an admin types or pastes
 // @pos    -- unit tests for the admin request contract; no database
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
@@ -31,6 +31,18 @@ describe("dramaInputSchema genre", () => {
       expect(result.error?.issues.map((issue) => issue.message)).toContain("genre_is_audience");
     }
     expect(dramaInputSchema.parse({ ...drama, audience: "male" }).audience).toBe("male");
+  });
+});
+
+describe("dramaInputSchema category", () => {
+  it("takes the five categories and nothing else", () => {
+    for (const value of ["male", "female", "bl", "gl", "general"]) {
+      expect(dramaInputSchema.parse({ ...drama, audience: value }).audience).toBe(value);
+    }
+    expect(dramaInputSchema.parse({ ...drama, audience: null }).audience).toBeNull();
+    for (const value of ["lgbtq", "all", "BL", ""]) {
+      expect(dramaInputSchema.safeParse({ ...drama, audience: value }).success).toBe(false);
+    }
   });
 });
 

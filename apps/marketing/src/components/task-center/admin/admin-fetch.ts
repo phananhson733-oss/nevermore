@@ -57,7 +57,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
  * or by "field: message" where two fields share a message.
  */
 const FIELD_MESSAGES: Readonly<Record<string, string>> = {
-  genre_is_audience: "题材填的是男频/女频，请在「频道」里选，题材填 romance、revenge 这类。",
+  genre_is_audience: "题材填的是男频/女频，请在「内容分类」里选，题材填 romance、revenge 这类。",
   invalid_genre: "题材只能用小写英文、数字和短横线，如 romance、ceo-revenge。",
   https_required: "平台链接必须是 https:// 开头的完整链接。",
   invalid_param: "子渠道参数名只能用英文、数字和下划线。",
