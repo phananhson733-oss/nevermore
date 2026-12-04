@@ -1,5 +1,5 @@
 // @input  -- the page locale and a published drama's public facts (never its platform URLs), its ready clips
-// @output -- the pieces of a drama's details: language, 频道, genre and tag chips; the 上线时间 (the day it went live on its theater, left out when unknown) · 共 N 集 · 前 M 集免费 line; numbered free clip downloads; the compact how-to
+// @output -- the pieces of a drama's details: language, Category (内容分类), genre and tag chips; the 上线时间 (the day it went live on its theater, left out when unknown) · 共 N 集 · 前 M 集免费 line; numbered free clip downloads; the compact how-to
 // @pos    -- shared by the clip dialog on /tasks (client) and /tasks/<id> (server); no state, so either side can render it
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 

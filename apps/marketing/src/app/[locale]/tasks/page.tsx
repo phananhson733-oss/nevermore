@@ -1,5 +1,5 @@
-// @input  -- locale param; q, platform, language, genre, tag, day and page query (no others: a filter the bar does not show is not applied); the task database; the session; R2 for stills and covers
-// @output -- the promoter tabs, the filters (search, 剧场 from the platforms of published dramas, then MoboReels' 语言, 题材 and 标签, a text box that matches any part of a tag in any case with a list of the published tags that contain what is typed, and 上架时间: the days, in Beijing time, on which clips were uploaded), each named by a label above it, then one card per published drama with a ready clip (fronted by its first clip, with its clip count), newest upload first, as a paged 素材广场 grid, with what each listed drama's dialog shows (上线时间 on its theater, episodes, synopsis, its numbered clips with their stills and 推荐文案 for a signed-in visitor, and the visitor's two links when they already hold them, unless PROMO_LINKS_VISIBLE is off)
+// @input  -- locale param; q, platform, language, category, tag, day and page query (no others: a filter the bar does not show is not applied); the task database; the session; R2 for stills and covers
+// @output -- the promoter tabs, the filters (search, 剧场 from the platforms of published dramas, then MoboReels' 语言, then Category (内容分类: a fixed list of 全部 and the five categories, whether or not any drama has one) and 标签, a text box that matches any part of a tag in any case with a list of the published tags that contain what is typed, and 上架时间: the days, in Beijing time, on which clips were uploaded), each named by a label above it, then one card per published drama with a ready clip (fronted by its first clip, with its clip count), newest upload first, as a paged 素材广场 grid, with what each listed drama's dialog shows (上线时间 on its theater, episodes, synopsis, its numbered clips with their stills and 推荐文案 for a signed-in visitor, and the visitor's two links when they already hold them, unless PROMO_LINKS_VISIBLE is off)
 // @pos    -- /tasks, the task center's entry page
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
@@ -13,11 +13,10 @@ import { TaskTabs } from "@/components/task-center/task-tabs";
 import { siteConfig } from "@/config/site";
 import { getServerAuthenticatedUser } from "@/lib/auth/server-auth-user";
 import { listMyClaims } from "@/lib/task-center/claims-store";
-import { calendarDay, PAGE_SIZE, SLUG_PATTERN } from "@/lib/task-center/contracts";
+import { calendarDay, DRAMA_AUDIENCES, PAGE_SIZE } from "@/lib/task-center/contracts";
 import {
   formatBytes,
   formatDay,
-  genreLabel,
   languageName,
   platformLabel,
   promoLink,
@@ -75,13 +74,14 @@ export default async function TasksPage({
   const { locale } = await params;
   const query = await searchParams;
   const copy = taskCopy(locale);
-  // Only what the bar shows. An old link's audience, type or sort is dropped
+  // Only what the bar shows. An old link's genre, type or sort is dropped
   // rather than applied where nobody could see or clear it.
   // 剧场 is a drama's platform slug, matched exactly, so any value is safe.
   const platform = one(query.platform);
   const language = one(query.language);
-  const genreParam = one(query.genre);
-  const genre = genreParam !== null && SLUG_PATTERN.test(genreParam) ? genreParam : null;
+  // Category is the drama's audience column; only a known one is applied.
+  const categoryParam = one(query.category);
+  const category = DRAMA_AUDIENCES.find((value) => value === categoryParam) ?? null;
   // Free text matched against any part of a drama's tags, in any case, so any
   // value is safe; one no tag contains just finds nothing.
   const tag = one(query.tag);
@@ -106,7 +106,7 @@ export default async function TasksPage({
         listPublishedAssets(db, {
           platform,
           language,
-          genre,
+          audience: category,
           tag,
           uploadedOn: day,
           search,
@@ -200,7 +200,7 @@ export default async function TasksPage({
     };
   }
 
-  const filtered = Boolean(platform || language || genre || tag || day || search);
+  const filtered = Boolean(platform || language || category || tag || day || search);
   // A theater in the link that no published drama has any more stays a
   // choice, so the select shows the filter that is on instead of 全部.
   const platformOptions =
@@ -213,7 +213,7 @@ export default async function TasksPage({
     if (search) next.set("q", search);
     if (platform) next.set("platform", platform);
     if (language) next.set("language", language);
-    if (genre) next.set("genre", genre);
+    if (category) next.set("category", category);
     if (tag) next.set("tag", tag);
     if (day) next.set("day", day);
     if (target > 1) next.set("page", String(target));
@@ -232,7 +232,7 @@ export default async function TasksPage({
           {copy.tasksSubtitle}
         </p>
 
-        {/* 搜索, 剧场 and MoboReels' 语言, 题材, 标签, then 上架时间, each under its own label
+        {/* 搜索, 剧场, MoboReels' 语言, Category (内容分类), 标签, then 上架时间, each under its own label
             so a select can say just 全部: one row of equal fields from md up;
             on a phone the search on its own row, then two to a row, and the
             button alone across the last one. */}
@@ -251,7 +251,7 @@ export default async function TasksPage({
               maxLength={100}
             />
           </Field>
-          {/* Shown even with one theater, like 语言 and 题材: the bar keeps one shape. */}
+          {/* Shown even with one theater, like 语言: the bar keeps one shape. */}
           <Field label={copy.theaterField}>
             <select name="platform" defaultValue={platform ?? ""} className={FIELD}>
               <option value="">{copy.allOption}</option>
@@ -272,12 +272,14 @@ export default async function TasksPage({
               ))}
             </select>
           </Field>
-          <Field label={copy.genreField}>
-            <select name="genre" defaultValue={genre ?? ""} className={FIELD}>
+          {/* A fixed list, every category always offered: one nobody has
+              tagged yet just finds nothing. */}
+          <Field label={copy.categoryField}>
+            <select name="category" defaultValue={category ?? ""} className={FIELD}>
               <option value="">{copy.allOption}</option>
-              {facets.genres.map((value) => (
+              {DRAMA_AUDIENCES.map((value) => (
                 <option key={value} value={value}>
-                  {genreLabel(value)}
+                  {copy.audience[value]}
                 </option>
               ))}
             </select>

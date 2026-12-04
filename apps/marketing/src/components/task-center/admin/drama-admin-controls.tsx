@@ -125,7 +125,7 @@ export function RefillControl({
       answer.data.details === "official"
         ? `已按 ${platform} 官网的资料更新。`
         : fromTheater
-          ? `${platform} 官网这次没读到，只按选剧台的资料更新了，标签、频道和题材可能还是不全。`
+          ? `${platform} 官网这次没读到，只按选剧台的资料更新了，标签、内容分类和题材可能还是不全。`
           : "已按选剧台的资料更新。";
     const cover = typeof answer.data.cover === "string" ? (REFILL_COVER_NOTES[answer.data.cover] ?? "") : "";
     setNote(`${from}${cover}`);
@@ -139,7 +139,7 @@ export function RefillControl({
           {busy ? "正在查…" : "从官网补全资料"}
         </button>
         <span className="text-[12.5px] leading-[1.5] text-text-dark-secondary">
-          按选剧台和官网现在的资料更新集数、收费、简介、标签、频道和题材；剧名、语言、平台链接不变。没有封面时也拷一张。
+          按选剧台和官网现在的资料更新集数、收费、简介、标签、内容分类和题材；剧名、语言、平台链接不变。没有封面时也拷一张。
         </span>
       </div>
       {note !== null && (

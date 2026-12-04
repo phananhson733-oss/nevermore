@@ -1,5 +1,5 @@
 // @input  -- a disposable Postgres rebuilt by db/tasks/migrate.sh
-// @output -- proof that the task center's SQL does what the stores promise: a status change limited by onlyFrom, the grid of one card per drama (fronted by its first clip, counting its clips, paged by drama; its filters, the 标签 one matching part of a tag in any case, and their choices, 上架时间 matching a clip's upload day in Beijing time) and its 本周爆款 rule, each listed drama's dialog details (its clips in order with kind, type and still), a clip's 推荐文案 set at upload, imports from 查剧 (频道 and genre from the theater's page, one drama whichever 北斗 id found it, 完结 left unknown for a 剧库 row, GoodShort's base64 ids), 从官网补全 over a drama already listed (what the operator owns kept, a pay start that no longer fits dropped, never a second listing) and tags, publishing without a platform link, the reader's drama page (trailer pick, taken-down dramas kept, drafts not), promo clicks that open it, and 去看全集 carrying only a code claimed for that drama, promoter accounts included
+// @output -- proof that the task center's SQL does what the stores promise: a status change limited by onlyFrom, the grid of one card per drama (fronted by its first clip, counting its clips, paged by drama; its filters, the 标签 one matching part of a tag in any case, every Category 0009 allows, and their choices, 上架时间 matching a clip's upload day in Beijing time) and its 本周爆款 rule, each listed drama's dialog details (its clips in order with kind, type and still), a clip's 推荐文案 set at upload, imports from 查剧 (频道 and genre from the theater's page, one drama whichever 北斗 id found it, 完结 left unknown for a 剧库 row, GoodShort's base64 ids), 从官网补全 over a drama already listed (what the operator owns kept, a pay start that no longer fits dropped, never a second listing) and tags, publishing without a platform link, the reader's drama page (trailer pick, taken-down dramas kept, drafts not), promo clicks that open it, and 去看全集 carrying only a code claimed for that drama, promoter accounts included
 // @pos    -- the only test that executes task center SQL
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
@@ -331,6 +331,8 @@ describe("dramas", () => {
     expect(await ids({ platform: "dramabox" })).toEqual([clipC1, clipB]);
     expect(await ids({ audience: "female" })).toEqual([clipA]);
     expect(await ids({ genre: "werewolf" })).toEqual([clipB]);
+    // An untagged drama (b) is in no category, only under 全部.
+    expect(await ids({ audience: "general" })).toEqual([]);
     expect(await ids({ clipType: "recap" })).toEqual([clipC1, clipA]);
     expect(await ids({ language: "es" })).toEqual([clipB]);
 
@@ -375,6 +377,20 @@ describe("dramas", () => {
       genres: ["revenge", "werewolf"],
       tags: ["Alpha", "Werewolf"],
     });
+  });
+
+  it("stores and filters every Category 0009 allows, and refuses any other", async () => {
+    const byCategory = new Map<string, string>();
+    for (const audience of ["bl", "gl", "general"] as const) {
+      byCategory.set(audience, await readyClip(await publishedDrama({ title: `Category ${audience}`, audience })));
+    }
+    for (const [audience, clip] of byCategory) {
+      const listed = await listPublishedAssets(db, { ...everything, audience: audience as DramaInput["audience"] });
+      expect(listed.items.map((item) => item.id)).toEqual([clip]);
+    }
+    await expect(
+      db.query("update task_center.dramas set audience = 'lgbtq' where title = 'Category bl'"),
+    ).rejects.toThrow(/dramas_audience_check/);
   });
 
   it("filters by the day a clip was uploaded in Beijing time, and offers the days there are", async () => {

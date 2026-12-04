@@ -1,5 +1,5 @@
 // @input  -- zod
-// @output -- claim channels, account platforms and statuses, drama audiences, clip types, suggested genres, the 选剧台 lookup's platforms and languages (and which platforms 查剧 also reads from their own site), the platform drama id shape, a calendar day (YYYY-MM-DD) check, upload limits, a clip's 推荐文案 limits and the hashtag parsing the admin upload box, the clip editor and the server share, and the parsers admin and promoter requests go through (the status change with its optional onlyFrom)
+// @output -- claim channels, account platforms and statuses, drama categories (the audience column), clip types, suggested genres, the 选剧台 lookup's platforms and languages (and which platforms 查剧 also reads from their own site), the platform drama id shape, a calendar day (YYYY-MM-DD) check, upload limits, a clip's 推荐文案 limits and the hashtag parsing the admin upload box, the clip editor and the server share, and the parsers admin and promoter requests go through (the status change with its optional onlyFrom)
 // @pos    -- the task center's request contract; the SQL checks in db/tasks repeat these limits
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
@@ -34,8 +34,13 @@ export const MAX_ACCOUNTS_PER_USER = 20;
 export const DRAMA_STATUSES = ["draft", "published", "archived"] as const;
 export type DramaStatus = (typeof DRAMA_STATUSES)[number];
 
-/** Who a drama is written for, as platforms sort them (女频 / 男频). */
-export const DRAMA_AUDIENCES = ["female", "male"] as const;
+/**
+ * A drama's Category (内容分类): who it is written for. Male- and
+ * Female-Oriented are the platforms' 男频 / 女频; BL and GL are 男男 and 女女
+ * romance; General is for everyone. In the order the /tasks filter lists
+ * them. 0009 repeats this list in a check.
+ */
+export const DRAMA_AUDIENCES = ["male", "female", "bl", "gl", "general"] as const;
 export type DramaAudience = (typeof DRAMA_AUDIENCES)[number];
 
 /** What kind of cut a clip is. 0003 repeats this list in a check. */
@@ -45,7 +50,7 @@ export type ClipType = (typeof CLIP_TYPES)[number];
 /** A genre is a free slug like the platform: lowercase, digits and dashes. */
 export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
-/** Words that name an audience, not a genre; typed into 题材 they belong in 频道. */
+/** Words that name an audience, not a genre; typed into 题材 they belong in 内容分类. */
 export const AUDIENCE_WORDS: ReadonlySet<string> = new Set(["male", "female", "man", "woman", "men", "women"]);
 
 /** Genres the admin form suggests; any other slug is still accepted. */

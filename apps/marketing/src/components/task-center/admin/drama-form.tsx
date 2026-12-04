@@ -1,5 +1,5 @@
 // @input  -- a drama's current fields (edit) or none (create); POST/PUT /api/admin/tasks/dramas
-// @output -- the admin form for a drama's details, tags, audience and genre (with suggested genres), and its optional platform link (where 去看全集 on the drama's page goes)
+// @output -- the admin form for a drama's details, tags, 内容分类 (the audience column) and genre (with suggested genres), and its optional platform link (where 去看全集 on the drama's page goes)
 // @pos    -- the manual create on /admin/tasks (when 查剧 finds nothing) and edit on /admin/tasks/<id>
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 "use client";
@@ -141,7 +141,7 @@ export function DramaForm({
         <input name="payStart" type="number" min={1} max={2000} defaultValue={initial?.payStart ?? ""} className={FIELD} />
       </label>
       <label className="text-[13px] text-text-dark-secondary">
-        频道（素材广场按它筛选）
+        内容分类（素材广场按它筛选）
         <select name="audience" defaultValue={initial?.audience ?? ""} className={FIELD}>
           <option value="">不填</option>
           {DRAMA_AUDIENCES.map((value) => (
@@ -152,7 +152,7 @@ export function DramaForm({
         </select>
       </label>
       <label className="text-[13px] text-text-dark-secondary">
-        题材（可选列表里的，也可自己填小写英文；男频/女频请选在「频道」里）
+        题材（可选列表里的，也可自己填小写英文；男频/女频请选在「内容分类」里）
         <input
           name="genre"
           list="genre-suggestions"
