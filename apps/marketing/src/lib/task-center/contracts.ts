@@ -1,5 +1,5 @@
 // @input  -- zod
-// @output -- claim channels, account platforms and statuses, drama categories (the audience column), clip types, suggested genres, the 选剧台 lookup's platforms and languages (and which platforms 查剧 also reads from their own site), the platform drama id shape, a calendar day (YYYY-MM-DD) check, upload limits, a clip's 推荐文案 limits and the hashtag parsing the admin upload box, the clip editor and the server share, and the parsers admin and promoter requests go through (the status change with its optional onlyFrom)
+// @output -- claim channels, account platforms and statuses, drama categories (the audience column), clip types, suggested genres, the 选剧台 lookup's platforms and languages (and which platforms 查剧 also reads from their own site), the platform drama id shape, a calendar day (YYYY-MM-DD) check, upload limits, a clip's 推荐文案 limits and the hashtag parsing the admin upload box, the clip editor and the server share, and the parsers admin and promoter requests go through (the status change with its optional onlyFrom, and the Category fill with its optional genre and overwrite)
 // @pos    -- the task center's request contract; the SQL checks in db/tasks repeat these limits
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
@@ -236,6 +236,23 @@ export const dramaStatusInputSchema = z
     onlyFrom: z.array(z.enum(DRAMA_STATUSES)).min(1).max(DRAMA_STATUSES.length).optional(),
   })
   .strict();
+
+/**
+ * 内容分类 (and optionally a genre) for one drama, from the clip expert's
+ * upload or an admin. Only fills what the drama does not have yet, unless
+ * overwrite says the operator asked for a change.
+ */
+export const dramaCategoryInputSchema = z
+  .object({
+    audience: z.enum(DRAMA_AUDIENCES),
+    genre: optionalText(32)
+      .transform((value) => value?.toLowerCase() ?? null)
+      .refine((value) => value === null || SLUG_PATTERN.test(value), { message: "invalid_genre" })
+      .refine((value) => value === null || !AUDIENCE_WORDS.has(value), { message: "genre_is_audience" }),
+    overwrite: z.boolean().optional().default(false),
+  })
+  .strict();
+export type DramaCategoryInput = z.infer<typeof dramaCategoryInputSchema>;
 
 /** A clip's 推荐文案 at most this long: TikTok's caption limit. The SQL check repeats it. */
 export const MAX_CAPTION = 2200;
