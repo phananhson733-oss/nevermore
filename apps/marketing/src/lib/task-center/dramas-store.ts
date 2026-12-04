@@ -1,5 +1,5 @@
 // @input  -- a TaskDb and admin or visitor requests already parsed by contracts.ts
-// @output -- dramas (with their optional platform link) and their clip assets: the public grid, one card per published drama fronted by its first matching clip (filtered by a tag, typed in part and in any case, with this week's hot dramas, each drama's clip count, and each listed drama's details and clips with their types and stills) and its filter choices (tags included), the drama list and detail, the reader's drama page (/watch/<id>: cover, synopsis, trailer, whether there is a platform link, never the link itself), and the admin reads and writes (a clip's 推荐文案 and hashtags among them, set at upload or edited later, which the dialog's clips carry too), including a drama imported from 查剧 (北斗 through the 选剧台 lookup, filled in from the theater's own page) and one already listed filled in again from it (从官网补全); a status change that may be limited to dramas now in given statuses (onlyFrom)
+// @output -- dramas (with their optional platform link) and their clip assets: the public grid, one card per published drama fronted by its first matching clip (filtered by a tag, typed in part and in any case, with this week's hot dramas, each drama's clip count, and each listed drama's details and clips with their types and stills) and its filter choices (tags included), the drama list and detail, the reader's drama page (/watch/<id>: cover, synopsis, trailer, whether there is a platform link, never the link itself), and the admin reads and writes (a clip's 推荐文案 and hashtags among them, set at upload or edited later, which the dialog's clips carry too), including a drama imported from 查剧 (北斗 through the 选剧台 lookup, filled in from the theater's own page) and one already listed filled in again from it (从官网补全); a status change that may be limited to dramas now in given statuses (onlyFrom); a Category (and genre) fill that leaves what a drama already has unless told to overwrite
 // @pos    -- every SQL statement on task_center.dramas and task_center.drama_assets
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
@@ -828,6 +828,58 @@ export async function setDramaStatus(
   return rows[0] === undefined
     ? { ok: false, code: "not_found" }
     : { ok: false, code: "status_unchanged", current: rows[0].status };
+}
+
+export type DramaCategoryResult =
+  | {
+      readonly ok: true;
+      readonly audience: DramaAudience | null;
+      readonly genre: string | null;
+      readonly changed: boolean;
+    }
+  | { readonly ok: false; readonly code: "not_found" };
+
+/**
+ * Tags a drama's Category (the audience column) and, when given, its genre.
+ * Without overwrite each is written only while the drama has none, so a
+ * Category an admin chose or the theater's page gave stays. Hands back what
+ * the drama carries afterwards and whether anything changed.
+ */
+export async function setDramaCategory(
+  db: TaskDb,
+  id: string,
+  audience: DramaAudience,
+  genre: string | null,
+  overwrite: boolean,
+): Promise<DramaCategoryResult> {
+  const { rows } = await db.query<{
+    audience: DramaAudience | null;
+    genre: string | null;
+    changed: boolean;
+  }>(
+    `with old as (
+       select id, audience, genre from task_center.dramas where id = $1 for update
+     ), next as (
+       select id,
+              case when $4::boolean or audience is null then $2::text else audience end as audience,
+              case when $3::text is not null and ($4::boolean or genre is null) then $3::text else genre end as genre,
+              audience as was_audience, genre as was_genre
+         from old
+     ), saved as (
+       update task_center.dramas d
+          set audience = next.audience, genre = next.genre, updated_at = now()
+         from next
+        where d.id = next.id
+          and (next.audience is distinct from next.was_audience or next.genre is distinct from next.was_genre)
+     )
+     select audience, genre,
+            (audience is distinct from was_audience or genre is distinct from was_genre) as changed
+       from next`,
+    [id, audience, genre, overwrite],
+  );
+  const row = rows[0];
+  if (row === undefined) return { ok: false, code: "not_found" };
+  return { ok: true, audience: row.audience, genre: row.genre, changed: row.changed };
 }
 
 /**
