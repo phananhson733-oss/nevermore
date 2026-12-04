@@ -1,5 +1,5 @@
 // @input  -- the page locale, one page of drama cards (each fronted by the drama's first clip; signed poster and cover URLs made on the server), each listed drama's public details and clips with their stills (no platform URLs), the visitor's links per drama
-// @output -- the grid, one card per drama, fronted by the drama's cover with a play button (the clip's still only when there is no cover; an image clip shows itself) and the title and meta under it with no second cover, with type, clip count and 本周爆款 badges (a clip named only by a UUID or hash shows no title); a card opens a wide two-column dialog: on the right the clip playing (first on a phone) with 下载本集 (that clip, its file name led by its 系列资源 number) and, for a drama with more than one clip, 批量导出 beside it (系列资源 1 to 10, each its own numbered file); on the left, in MoboReels' order, the drama's cover with its title, its chips (language first, then Category (内容分类), genre and tags), 上线时间 (the theater's day) · 共 N 集 · 前 M 集免费, the full synopsis, the 推广链接 and 资源推广链接 (made for a signed-in visitor as the dialog opens, no 口令; not shown while PROMO_LINKS_VISIBLE is off), 系列资源 (one numbered button per clip that switches the player and its download to that clip), under it the playing clip's 推荐文案 and hashtags with a copy button when it has them, the how-to as an open box and a link to the drama's page
+// @output -- the grid, one card per drama, fronted by the drama's cover with a play button (the clip's still only when there is no cover; an image clip shows itself) and the title and meta under it with no second cover, with type, clip count and 本周爆款 badges (a clip named only by a UUID or hash shows no title); a card opens a wide two-column dialog: on the right the clip playing (first on a phone) with 下载本集 (that clip, its file name led by its 系列资源 number) and, for a drama with more than one clip, 批量导出 beside it (系列资源 1 to 10 in one ZIP, each file named with its number); on the left, in MoboReels' order, the drama's cover with its title, its chips (language first, then Category (内容分类), genre and tags), 上线时间 (the theater's day) · 共 N 集 · 前 M 集免费, the full synopsis, the 推广链接 and 资源推广链接 (made for a signed-in visitor as the dialog opens, no 口令; not shown while PROMO_LINKS_VISIBLE is off), 系列资源 (one numbered button per clip that switches the player and its download to that clip), under it the playing clip's 推荐文案 and hashtags with a copy button when it has them, the how-to as an open box and a link to the drama's page
 // @pos    -- the body of /tasks, the task center's 素材广场
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 "use client";
@@ -8,13 +8,13 @@ import { Download, Flame, Play, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import type { ClipType, DramaAudience } from "../../lib/task-center/contracts.ts";
+import { canZip, type ClipType, type DramaAudience } from "../../lib/task-center/contracts.ts";
 import { clipDownloadHref, clipTitle, formatBytes, genreLabel, languageName, taskCopy } from "../../lib/task-center/copy.ts";
 import { PROMO_LINKS_VISIBLE } from "../../lib/task-center/visibility.ts";
 import { ClaimPanel, type LinkView } from "./claim-panel.tsx";
 import { ClipCaption } from "./clip-caption.tsx";
 import { DramaChips, DramaFacts, HowTo, type DownloadClip } from "./drama-info.tsx";
-import { DownloadAll } from "./download-all.tsx";
+import { ClipsZipLink } from "./clips-zip-link.tsx";
 
 export interface ClipCard {
   readonly id: string;
@@ -111,7 +111,7 @@ export function ClipPlaza({
   const openName = playing === null ? null : clipTitle(playing.title);
   // Its 系列资源 number names the download (03-…); -1 before the drama's clip list has come.
   const playingNumber = playing === null || detail === undefined ? -1 : detail.clips.findIndex((clip) => clip.id === playing.id);
-  const batchable = detail !== undefined && detail.clips.length > 1;
+  const batchable = detail !== undefined && canZip(detail.clips);
   // The playing clip's 推荐文案; the card's own clip is in the list too.
   const playingClip = playing === null ? undefined : detail?.clips.find((clip) => clip.id === playing.id);
 
@@ -410,14 +410,14 @@ export function ClipPlaza({
                         {copy.downloadThis}
                       </a>
                       {batchable && detail !== undefined && (
-                        <DownloadAll
+                        <ClipsZipLink
                           locale={locale}
+                          dramaId={open.dramaId}
                           clips={detail.clips}
-                          className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-medium whitespace-nowrap text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+                          className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-medium whitespace-nowrap text-primary-foreground hover:bg-primary/90"
                         />
                       )}
                     </div>
-                    {batchable && <p className="text-[12px] text-text-dark-secondary">{copy.downloadAllNote}</p>}
                   </div>
                 )}
               </div>
