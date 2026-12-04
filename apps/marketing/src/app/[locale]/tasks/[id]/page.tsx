@@ -1,5 +1,5 @@
 // @input  -- locale and drama id params; the task database; the verified session; R2 for the cover
-// @output -- one published drama laid out like RS Boost's resource page: cover, title, chips, 上线时间 (the theater's day, when known) · 共 N 集 · 前 M 集免费, synopsis; numbered free clip downloads with previews, each with its 推荐文案 and hashtags to copy when it has them; the 推广链接 and 资源推广链接 (made for a signed-in visitor as the page opens, no 口令) and a link to the drama page the first opens, while PROMO_LINKS_VISIBLE is on; how it works (with a link to 我的推广 while PROMOTER_PAGES_VISIBLE is on); the episode list with paid locks
+// @output -- one published drama laid out like RS Boost's resource page: cover, title, chips, 上线时间 (the theater's day, when known) · 共 N 集 · 前 M 集免费, synopsis; numbered free clip downloads with 全部下载 beside them (every clip, one after another, when there are two or more) and previews, each with its 推荐文案 and hashtags to copy when it has them; the 推广链接 and 资源推广链接 (made for a signed-in visitor as the page opens, no 口令) and a link to the drama page the first opens, while PROMO_LINKS_VISIBLE is on; how it works (with a link to 我的推广 while PROMOTER_PAGES_VISIBLE is on); the episode list with paid locks
 // @pos    -- /tasks/<id>, where a promoter copies their links and downloads clips
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
@@ -10,11 +10,12 @@ import { notFound } from "next/navigation";
 import { ClaimPanel } from "@/components/task-center/claim-panel";
 import { ClipCaption } from "@/components/task-center/clip-caption";
 import { ClipDownloads, DramaChips, DramaFacts, HowTo } from "@/components/task-center/drama-info";
+import { DownloadAll } from "@/components/task-center/download-all";
 import { siteConfig } from "@/config/site";
 import { getServerAuthenticatedUser } from "@/lib/auth/server-auth-user";
 import { listClaimsForDrama } from "@/lib/task-center/claims-store";
 import { isUuid, MAX_TAGS } from "@/lib/task-center/contracts";
-import { formatBytes, platformLabel, promoLink, resourceLink, taskCopy } from "@/lib/task-center/copy";
+import { clipDownloadHref, formatBytes, platformLabel, promoLink, resourceLink, taskCopy } from "@/lib/task-center/copy";
 import { getTaskDb } from "@/lib/task-center/db";
 import { getPublishedDrama } from "@/lib/task-center/dramas-store";
 import { PROMO_LINKS_VISIBLE, PROMOTER_PAGES_VISIBLE } from "@/lib/task-center/visibility";
@@ -112,7 +113,7 @@ export default async function TaskDetailPage({ params }: { params: Params }) {
             />
             <DramaFacts locale={locale} launchedOn={drama.launchedOn} episodes={drama.episodes} payStart={drama.payStart} />
             <p className="text-[13px] text-text-dark-secondary">
-              {copy.platform} {platformLabel(drama.platform)} · {copy.promoters(drama.promoterCount)}
+              {copy.platform} {platformLabel(drama.platform, locale)} · {copy.promoters(drama.promoterCount)}
             </p>
             {drama.synopsis && (
               <div className="pt-2">
@@ -137,9 +138,11 @@ export default async function TaskDetailPage({ params }: { params: Params }) {
           ) : (
             <>
               <p className="mt-2 text-[14px] text-text-dark-secondary">{copy.clipsBody}</p>
-              <div className="mt-4">
+              <div className="mt-4 flex flex-wrap items-center gap-3">
                 <ClipDownloads locale={locale} clips={assets} />
+                <DownloadAll locale={locale} clips={assets} />
               </div>
+              {assets.length > 1 && <p className="mt-2 text-[12.5px] text-text-dark-secondary">{copy.downloadAllNote}</p>}
               <details className="mt-5">
                 <summary className="cursor-pointer text-[14px] text-brand-accent-text">{copy.previewClips}</summary>
                 <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -161,7 +164,7 @@ export default async function TaskDetailPage({ params }: { params: Params }) {
                           {asset.title}
                         </span>
                         <a
-                          href={`/api/tasks/assets/${asset.id}?download=1`}
+                          href={clipDownloadHref(asset.id, index + 1)}
                           className="shrink-0 text-brand-accent-text hover:underline"
                         >
                           {copy.download} · {formatBytes(asset.byteSize)}

@@ -1,11 +1,11 @@
 // @input  -- integer minor-unit amounts and counts as the database sums them, in decimal strings
-// @output -- proof that the earnings page shows them exactly, past the range a float holds, that a drama's free-episode line follows its first paid episode, and that a clip named by a UUID or hash shows no title
+// @output -- proof that the earnings page shows them exactly, past the range a float holds, that a drama's free-episode line follows its first paid episode, that a clip named by a UUID or hash shows no title, that Webeye 端原生 is named per locale, and that a downloaded clip's file name leads with its 系列资源 number
 // @pos    -- unit test for copy.ts formatting
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
 import { describe, expect, it } from "vitest";
 
-import { clipTitle, episodeLine, formatCount, formatMoney, taskCopy } from "./copy.ts";
+import { clipFileName, clipTitle, episodeLine, formatCount, formatMoney, platformLabel, taskCopy } from "./copy.ts";
 
 describe("formatMoney", () => {
   it("places the decimal point on the string, so no cent is rounded", () => {
@@ -65,5 +65,24 @@ describe("clipTitle", () => {
     expect(clipTitle("D41D8CD98F00B204E9800998ECF8427E")).toBeNull();
     expect(clipTitle("clip")).toBeNull();
     expect(clipTitle("   ")).toBeNull();
+  });
+});
+
+describe("platformLabel", () => {
+  it("names Webeye 端原生 per locale and the 查剧 platforms the same everywhere", () => {
+    expect(platformLabel("webeye")).toBe("Webeye 端原生");
+    expect(platformLabel("webeye", "zh")).toBe("Webeye 端原生");
+    expect(platformLabel("webeye", "en")).toBe("Webeye Native");
+    expect(platformLabel("reelshort", "en")).toBe("ReelShort");
+    expect(platformLabel("dramawave", "en")).toBe("dramawave");
+  });
+});
+
+describe("clipFileName", () => {
+  it("leads with the 系列资源 number, two digits, and ignores anything that is not a plain 1–999", () => {
+    expect(clipFileName("Kennel Heiress Part 3", "mp4", "3")).toBe("03-Kennel Heiress Part 3.mp4");
+    expect(clipFileName("Part 12", "mp4", "12")).toBe("12-Part 12.mp4");
+    expect(clipFileName("a/b", "mov", null)).toBe("a_b.mov");
+    for (const bad of ["0", "-1", "1000", "1e2", "../x", ""]) expect(clipFileName("t", "mp4", bad)).toBe("t.mp4");
   });
 });

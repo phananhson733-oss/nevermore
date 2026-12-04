@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // @input  -- drama-quick-create.tsx with adminFetch and the router faked
-// @output -- proof that a miss is turned into the right next step (switch to the platform 选剧台's 剧库 has the drama on, or the hand form filled from the 剧库), and that the waiting note says 剧库 or 北斗 honestly
+// @output -- proof that a miss is turned into the right next step (switch to the platform 选剧台's 剧库 has the drama on, or the hand form filled from the 剧库), that Webeye 端原生 goes straight to the hand form with its slug, and that the waiting note says 剧库 or 北斗 honestly
 // @pos    -- unit tests for the 查剧 panel on /admin/tasks; no network
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
@@ -121,5 +121,27 @@ describe("DramaQuickCreate", () => {
     expect(host.textContent).toContain("剧名、中文名和语种已按剧库填好");
     expect(field("titleCn").value).toBe("龙抬头2：一骑绝尘");
     expect(field("language").value).toBe("en");
+  });
+
+  it("opens the hand form for Webeye 端原生 with webeye filled in, without asking 查剧", async () => {
+    act(() => root.render(<DramaQuickCreate adminBase="/zh/admin/tasks" />));
+    const title = host.querySelector<HTMLInputElement>('input[name="title"]');
+    const platform = host.querySelector<HTMLSelectElement>('select[name="platform"]');
+    if (title === null || platform === null) throw new Error("no fields");
+    expect([...platform.options].find((option) => option.value === "webeye")?.textContent).toBe("Webeye 端原生（手填）");
+    title.value = "The Hidden Heir";
+    act(() => {
+      platform.value = "webeye";
+      platform.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(host.querySelector('button[type="submit"]')?.textContent).toBe("手填");
+
+    await act(async () => {
+      host.querySelector("form")?.requestSubmit();
+    });
+    expect(calls).toEqual([]);
+    expect(host.textContent).toContain("Webeye 端原生的剧查剧查不到，请手填。");
+    expect(field("platform").value).toBe("webeye");
+    expect(field("title").value).toBe("The Hidden Heir");
   });
 });

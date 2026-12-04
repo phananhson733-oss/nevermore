@@ -5,6 +5,7 @@
 
 import type { DramaAudience } from "../../lib/task-center/contracts.ts";
 import {
+  clipDownloadHref,
   clipTitle,
   episodeLine,
   formatBytes,
@@ -104,7 +105,7 @@ export function ClipDownloads({
         return (
           <li key={clip.id}>
             <a
-              href={`/api/tasks/assets/${clip.id}?download=1`}
+              href={clipDownloadHref(clip.id, index + 1)}
               title={name === null ? size : `${name} · ${size}`}
               aria-label={copy.clipLabel(index + 1, name, size)}
               aria-current={clip.id === current ? "true" : undefined}

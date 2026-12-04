@@ -97,7 +97,7 @@ export default async function WatchPage({ params, searchParams }: { params: Para
   // Only a well-formed code is passed on; ./go checks it was claimed for this drama.
   const code = normalizePromoCode(typeof ref === "string" ? ref : undefined);
   const goHref = `${localePath(locale, `/watch/${drama.id}/go`)}${code === null ? "" : `?ref=${code}`}`;
-  const facts = [platformLabel(drama.platform), drama.episodes === null ? null : copy.episodes(drama.episodes)]
+  const facts = [platformLabel(drama.platform, locale), drama.episodes === null ? null : copy.episodes(drama.episodes)]
     .filter((part): part is string => part !== null)
     .join(" · ");
 
@@ -122,7 +122,7 @@ export default async function WatchPage({ params, searchParams }: { params: Para
             rel="nofollow"
             className="mt-6 flex h-12 w-full items-center justify-center rounded-[10px] bg-primary px-6 text-[15px] font-medium text-primary-foreground hover:bg-primary/90 sm:inline-flex sm:w-auto"
           >
-            {copy.watchFull(platformLabel(drama.platform))}
+            {copy.watchFull(platformLabel(drama.platform, locale))}
           </a>
         )}
 
