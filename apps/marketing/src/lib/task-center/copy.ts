@@ -1,15 +1,17 @@
 // @input  -- the page locale ("en" or "zh")
-// @output -- every visitor-facing string of /tasks (the drama grid and its drama dialog), /tasks/<id>, /promotions, /earnings and the reader's drama page /watch/<id>, Category (the audience column), genre, clip-type and platform labels, a clip's title with machine names (UUIDs, hashes) left out, the Chinese labels the admin pages share, and the two promo links' URLs (/t/<code> and /t/<code>/go); the how-to's last step points at My Earnings only while PROMOTER_PAGES_VISIBLE is on, and its link steps show only while PROMO_LINKS_VISIBLE is on
+// @output -- every visitor-facing string of /tasks (the drama grid and its drama dialog), /tasks/<id>, /promotions, /earnings and the reader's drama page /watch/<id>, Category (the audience column), genre, clip-type and platform labels (a hand-typed theater like Webeye 端原生 named per locale), a clip's title with machine names (UUIDs, hashes) left out, the Chinese labels the admin pages share, and the two promo links' URLs (/t/<code> and /t/<code>/go); the how-to's last step points at My Earnings only while PROMOTER_PAGES_VISIBLE is on, and its link steps show only while PROMO_LINKS_VISIBLE is on
 // @pos    -- task center copy, kept beside the code like the waitlist page's; the admin pages are Chinese only
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
 import {
+  isManualPlatform,
   MAX_ACCOUNTS_PER_USER,
   type AccountStatus,
   type ClaimChannel,
   type ClipType,
   type DramaAudience,
   type LookupPlatform,
+  type ManualPlatform,
   type PromoChannel,
 } from "./contracts.ts";
 import { PROMO_LINKS_VISIBLE, PROMOTER_PAGES_VISIBLE } from "./visibility.ts";
@@ -59,6 +61,11 @@ const en = {
   signInForClips: "Sign in to preview and download the clips.",
   download: "Download",
   downloadThis: "Download this clip",
+  downloadAll: "Download all",
+  downloadFirst: (n: number) => `Download 1–${n}`,
+  downloadAllTitle: (n: number, size: string) => `Download clips 1 to ${n} as separate files, ${size}`,
+  downloadingAll: (current: number, n: number) => `Downloading ${current} of ${n}…`,
+  downloadAllNote: "Your browser may ask once whether this site may download several files: allow it.",
   promote: "Your promo links",
   promoteBody:
     "Made for you when you open this drama, the same on TikTok, Facebook or anywhere else. Clicks on either link count under your name, and when the platform settles, orders are matched back to your links.",
@@ -212,7 +219,12 @@ const zh: TaskCopy = {
   noClips: "这部剧还没有上传素材。",
   signInForClips: "登录后可以预览和下载素材。",
   download: "下载",
-  downloadThis: "下载这条素材",
+  downloadThis: "下载本集",
+  downloadAll: "批量导出",
+  downloadFirst: (n: number) => `批量导出 1–${n}`,
+  downloadAllTitle: (n: number, size: string) => `下载第 1 至 ${n} 条素材，每条一个文件，共 ${size}`,
+  downloadingAll: (current: number, n: number) => `正在导出 ${current}/${n}…`,
+  downloadAllNote: "浏览器可能会问一次是否允许本站下载多个文件，选允许。",
   promote: "我的推广链接",
   promoteBody: "打开这部剧时自动为你生成，TikTok、Facebook 都能用。两条链接的点击都记在你名下，平台结算时按你的链接把订单对回到你。",
   signInToPromote: "用 Google 登录后自动生成你的推广链接。",
@@ -334,8 +346,28 @@ export const PLATFORM_LABELS: Readonly<Record<LookupPlatform, string>> = {
   yourchannel: "YourChannel",
 };
 
-/** A platform slug as its name; one typed by hand shows as itself. */
-export function platformLabel(slug: string): string {
+/** The theaters 查剧 does not know, by locale: they name a kind of source, not an app. */
+export const MANUAL_PLATFORM_LABELS: Readonly<Record<ManualPlatform, { readonly zh: string; readonly en: string }>> = {
+  webeye: { zh: "Webeye 端原生", en: "Webeye Native" },
+};
+
+/**
+ * A clip's download link. `number` is its place in the drama's 系列资源 (1, 2, 3…): the asset route puts
+ * it in front of the file name, so a batch of downloads lands as 01-…, 02-… in the right order.
+ */
+export function clipDownloadHref(id: string, number?: number): string {
+  return number === undefined ? `/api/tasks/assets/${id}?download=1` : `/api/tasks/assets/${id}?download=1&n=${number}`;
+}
+
+/** The downloaded file's name: the clip's title, led by its 系列资源 number (two digits) when the link gave one. */
+export function clipFileName(title: string, extension: string, number: string | null): string {
+  const n = number !== null && /^[1-9]\d{0,2}$/.test(number) ? `${number.padStart(2, "0")}-` : "";
+  return `${n}${title}.${extension}`.replace(/[/\\]/g, "_");
+}
+
+/** A platform slug as its name; one typed by hand shows as itself. Admin pages leave the locale at zh. */
+export function platformLabel(slug: string, locale = "zh"): string {
+  if (isManualPlatform(slug)) return MANUAL_PLATFORM_LABELS[slug][locale === "zh" ? "zh" : "en"];
   return (PLATFORM_LABELS as Readonly<Record<string, string>>)[slug] ?? slug;
 }
 

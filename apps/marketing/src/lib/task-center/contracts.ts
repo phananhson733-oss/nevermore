@@ -1,5 +1,5 @@
 // @input  -- zod
-// @output -- claim channels, account platforms and statuses, drama categories (the audience column), clip types, suggested genres, the 选剧台 lookup's platforms and languages (and which platforms 查剧 also reads from their own site), the platform drama id shape, a calendar day (YYYY-MM-DD) check, upload limits, a clip's 推荐文案 limits and the hashtag parsing the admin upload box, the clip editor and the server share, and the parsers admin and promoter requests go through (the status change with its optional onlyFrom, and the Category fill with its optional genre and overwrite)
+// @output -- claim channels, account platforms and statuses, drama categories (the audience column), clip types, suggested genres, the 选剧台 lookup's platforms and languages (and which platforms 查剧 also reads from their own site), the theaters only ever typed in by hand (Webeye 端原生), the platform drama id shape, a calendar day (YYYY-MM-DD) check, upload limits, a clip's 推荐文案 limits and the hashtag parsing the admin upload box, the clip editor and the server share, and the parsers admin and promoter requests go through (the status change with its optional onlyFrom, and the Category fill with its optional genre and overwrite)
 // @pos    -- the task center's request contract; the SQL checks in db/tasks repeat these limits
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
@@ -65,6 +65,19 @@ export const LOOKUP_PLATFORMS = [
   "netshort", "goodshort", "flareflow", "stardusttv", "yourchannel",
 ] as const;
 export type LookupPlatform = (typeof LOOKUP_PLATFORMS)[number];
+
+/**
+ * Theaters 查剧 does not know, so a drama on one is always typed in by hand
+ * (or created by the clip expert). Webeye 端原生 is Webeye's own 端原生分销
+ * dramas, whose episodes come from its Baidu pan shares rather than 北斗. The
+ * /tasks 剧场 filter offers these even before one is published.
+ */
+export const MANUAL_PLATFORMS = ["webeye"] as const;
+export type ManualPlatform = (typeof MANUAL_PLATFORMS)[number];
+
+export function isManualPlatform(slug: string): slug is ManualPlatform {
+  return (MANUAL_PLATFORMS as readonly string[]).includes(slug);
+}
 
 /**
  * The lookup platforms 选剧台 first answers from its own 剧库, in a second or

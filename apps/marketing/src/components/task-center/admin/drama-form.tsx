@@ -119,7 +119,7 @@ export function DramaForm({
         <input name="titleCn" maxLength={200} defaultValue={initial?.titleCn ?? ""} className={FIELD} />
       </label>
       <label className="text-[13px] text-text-dark-secondary">
-        平台 *（小写，如 reelshort、dramabox）
+        平台 *（小写，如 reelshort、dramabox；Webeye 端原生填 webeye）
         <input
           name="platform"
           required

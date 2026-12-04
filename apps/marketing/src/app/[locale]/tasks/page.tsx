@@ -1,5 +1,5 @@
 // @input  -- locale param; q, platform, language, category, tag, day and page query (no others: a filter the bar does not show is not applied); the task database; the session; R2 for stills and covers
-// @output -- the promoter tabs, the filters (search, 剧场 from the platforms of published dramas, then MoboReels' 语言, then Category (内容分类: a fixed list of 全部 and the five categories, whether or not any drama has one) and 标签, a text box that matches any part of a tag in any case with a list of the published tags that contain what is typed, and 上架时间: the days, in Beijing time, on which clips were uploaded), each named by a label above it, then one card per published drama with a ready clip (fronted by its first clip, with its clip count), newest upload first, as a paged 素材广场 grid, with what each listed drama's dialog shows (上线时间 on its theater, episodes, synopsis, its numbered clips with their stills and 推荐文案 for a signed-in visitor, and the visitor's two links when they already hold them, unless PROMO_LINKS_VISIBLE is off)
+// @output -- the promoter tabs, the filters (search, 剧场 from the platforms of published dramas plus Webeye 端原生 always, then MoboReels' 语言, then Category (内容分类: a fixed list of 全部 and the five categories, whether or not any drama has one) and 标签, a text box that matches any part of a tag in any case with a list of the published tags that contain what is typed, and 上架时间: the days, in Beijing time, on which clips were uploaded), each named by a label above it, then one card per published drama with a ready clip (fronted by its first clip, with its clip count), newest upload first, as a paged 素材广场 grid, with what each listed drama's dialog shows (上线时间 on its theater, episodes, synopsis, its numbered clips with their stills and 推荐文案 for a signed-in visitor, and the visitor's two links when they already hold them, unless PROMO_LINKS_VISIBLE is off)
 // @pos    -- /tasks, the task center's entry page
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
@@ -13,7 +13,7 @@ import { TaskTabs } from "@/components/task-center/task-tabs";
 import { siteConfig } from "@/config/site";
 import { getServerAuthenticatedUser } from "@/lib/auth/server-auth-user";
 import { listMyClaims } from "@/lib/task-center/claims-store";
-import { calendarDay, DRAMA_AUDIENCES, PAGE_SIZE } from "@/lib/task-center/contracts";
+import { calendarDay, DRAMA_AUDIENCES, MANUAL_PLATFORMS, PAGE_SIZE } from "@/lib/task-center/contracts";
 import {
   formatBytes,
   formatDay,
@@ -203,8 +203,11 @@ export default async function TasksPage({
   const filtered = Boolean(platform || language || category || tag || day || search);
   // A theater in the link that no published drama has any more stays a
   // choice, so the select shows the filter that is on instead of 全部.
+  // Webeye 端原生 is a theater the operators added by hand: offered from the
+  // start, like a Category, even before a drama of it is published.
+  const offeredPlatforms = [...facets.platforms, ...MANUAL_PLATFORMS.filter((value) => !facets.platforms.includes(value))];
   const platformOptions =
-    platform !== null && !facets.platforms.includes(platform) ? [platform, ...facets.platforms] : facets.platforms;
+    platform !== null && !offeredPlatforms.includes(platform) ? [platform, ...offeredPlatforms] : offeredPlatforms;
   // The same for a day with no clips left (or older than the choices go).
   const dayOptions = day !== null && !facets.uploadDays.includes(day) ? [day, ...facets.uploadDays] : facets.uploadDays;
   const pages = result === null ? 1 : Math.max(1, Math.ceil(result.total / PAGE_SIZE));
@@ -257,7 +260,7 @@ export default async function TasksPage({
               <option value="">{copy.allOption}</option>
               {platformOptions.map((value) => (
                 <option key={value} value={value}>
-                  {platformLabel(value)}
+                  {platformLabel(value, locale)}
                 </option>
               ))}
             </select>

@@ -1,5 +1,5 @@
 // @input  -- a title, a platform and maybe a language typed on /admin/tasks; POST /api/admin/tasks/dramas/lookup and /import
-// @output -- 查剧: one exact match is listed straight away, several are offered to pick from, none (or a platform 选剧台 does not know) opens the full form, filled from 选剧台's 剧库 when it has the drama on this platform and with a switch to the platforms where it has it otherwise; a listed drama opens on its admin page; while waiting it says whether 选剧台 is reading its 剧库 or asking 北斗
+// @output -- 查剧: one exact match is listed straight away, several are offered to pick from, none (or a platform 选剧台 does not know, Webeye 端原生 among them with its slug kept) opens the full form, filled from 选剧台's 剧库 when it has the drama on this platform and with a switch to the platforms where it has it otherwise; a listed drama opens on its admin page; while waiting it says whether 选剧台 is reading its 剧库 or asking 北斗
 // @pos    -- the new-drama panel on /admin/tasks; the full DramaForm stays as the manual way
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 "use client";
@@ -11,7 +11,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   CATALOG_FIRST_PLATFORMS,
   LOOKUP_LANGUAGES,
+  isManualPlatform,
   LOOKUP_PLATFORMS,
+  MANUAL_PLATFORMS,
   THEATER_PLATFORMS,
 } from "../../../lib/task-center/contracts.ts";
 import { languageName, PLATFORM_LABELS, platformLabel } from "../../../lib/task-center/copy.ts";
@@ -127,6 +129,10 @@ export function DramaQuickCreate({ adminBase }: { adminBase: string }) {
       setStep({ kind: "manual", query: { ...query, platform: "" }, why: "选剧台不认识这个平台，请手填。" });
       return;
     }
+    if (isManualPlatform(query.platform)) {
+      setStep({ kind: "manual", query, why: `${platformLabel(query.platform)}的剧查剧查不到，请手填。` });
+      return;
+    }
     setStep({ kind: "searching", platform: query.platform });
     const answer = await adminFetch("/api/admin/tasks/dramas/lookup", "POST", query);
     if (!answer.ok) {
@@ -202,6 +208,11 @@ export function DramaQuickCreate({ adminBase }: { adminBase: string }) {
                 {PLATFORM_LABELS[value]}
               </option>
             ))}
+            {MANUAL_PLATFORMS.map((value) => (
+              <option key={value} value={value}>
+                {platformLabel(value)}（手填）
+              </option>
+            ))}
             <option value={OTHER}>其他平台（手填）</option>
           </select>
         </label>
@@ -217,7 +228,7 @@ export function DramaQuickCreate({ adminBase }: { adminBase: string }) {
           </select>
         </label>
         <button type="submit" disabled={busy} className={BUTTON}>
-          {step.kind === "searching" ? "查剧中…" : step.kind === "importing" ? "上架中…" : platform === OTHER ? "手填" : "查剧"}
+          {step.kind === "searching" ? "查剧中…" : step.kind === "importing" ? "上架中…" : platform === OTHER || isManualPlatform(platform) ? "手填" : "查剧"}
         </button>
       </form>
 

@@ -1,9 +1,10 @@
-// @input  -- GET from a signed-in browser (a <video>/<img> src or a download link); ?download=1 for a file
+// @input  -- GET from a signed-in browser (a <video>/<img> src or a download link); ?download=1 for a file, &n=<its 系列资源 number> to lead the file name with it (03-…)
 // @output -- a 302 to a 15-minute signed R2 URL for a ready clip of a published drama
 // @pos    -- how promoters preview and download clips without them passing through this server
 // 一旦本文件被更新，务必更新开头注释及所属文件夹的 _DIR.md
 
 import { CONTENT_TYPE_EXTENSIONS, isUuid } from "../../../../../lib/task-center/contracts.ts";
+import { clipFileName } from "../../../../../lib/task-center/copy.ts";
 import { getPublicAsset } from "../../../../../lib/task-center/dramas-store.ts";
 import { attachmentDisposition, r2ObjectUrl } from "../../../../../lib/task-center/r2.ts";
 import {
@@ -37,9 +38,11 @@ export async function GET(
   }
   if (asset === null) return privateError("not_found", 404);
 
-  const download = new URL(request.url).searchParams.get("download") === "1";
+  const params = new URL(request.url).searchParams;
+  const download = params.get("download") === "1";
   const extension = CONTENT_TYPE_EXTENSIONS[asset.contentType as keyof typeof CONTENT_TYPE_EXTENSIONS] ?? "bin";
-  const fileName = `${asset.title}.${extension}`.replace(/[/\\]/g, "_");
+  // n is the clip's 系列资源 number as the page showed it; only a plain 1–999 is used, and only in the name.
+  const fileName = clipFileName(asset.title, extension, params.get("n"));
   const target = r2ObjectUrl(r2.value, "GET", asset.objectKey, {
     expiresSeconds: 900,
     query: download ? { "response-content-disposition": attachmentDisposition(fileName) } : undefined,
