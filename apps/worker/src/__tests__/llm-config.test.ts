@@ -86,4 +86,49 @@ describe("resolveLlmClientConfig", () => {
     const env = EnvSchema.parse({ ...BASE, ...DIRECT, ...AZURE }) as WorkerEnv;
     expect(resolveLlmClientConfig(env).authScheme).toBe("api-key");
   });
+
+  it("routes direct OpenAI to an OpenAI-compatible base URL with Bearer auth", () => {
+    for (const base of [
+      "https://api.deepseek.com/v1",
+      "https://api.deepseek.com/v1/",
+    ]) {
+      const env = EnvSchema.parse({
+        ...BASE,
+        ...DIRECT,
+        OPENAI_BASE_URL: base,
+      }) as WorkerEnv;
+      expect(resolveLlmClientConfig(env)).toMatchObject({
+        apiKey: "sk-fake",
+        model: "gpt-5.2",
+        authScheme: "bearer",
+        baseUrl: "https://api.deepseek.com/v1/chat/completions",
+      });
+    }
+  });
+
+  it("rejects OPENAI_BASE_URL next to any Azure field", () => {
+    const result = EnvSchema.safeParse({
+      ...BASE,
+      ...DIRECT,
+      ...AZURE,
+      OPENAI_BASE_URL: "https://api.deepseek.com/v1",
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(
+        result.error.issues.some((i) =>
+          /OPENAI_BASE_URL applies only to direct OpenAI/.test(i.message),
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it("rejects a malformed or placeholder OPENAI_BASE_URL", () => {
+    for (const bad of ["not a url", "https://REPLACE_ME.example.com/v1"]) {
+      expect(
+        EnvSchema.safeParse({ ...BASE, ...DIRECT, OPENAI_BASE_URL: bad })
+          .success,
+      ).toBe(false);
+    }
+  });
 });
