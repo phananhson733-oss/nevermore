@@ -113,6 +113,10 @@ export function createWorkerEnvSchema(environment: string | undefined) {
       // Direct OpenAI (api.openai.com, Bearer auth).
       OPENAI_API_KEY: providerConfigValue().optional(),
       OPENAI_MODEL: providerConfigValue().optional(),
+      // Optional OpenAI-compatible API base for the direct path, in the SDK
+      // form that ends before `/chat/completions` (e.g.
+      // `https://api.deepseek.com/v1`). Unset means api.openai.com.
+      OPENAI_BASE_URL: azureOpenAiEndpoint(environment).optional(),
       // Keep sampling policy deploy-configurable because some hosted model
       // deployments accept only their default temperature. This remains bounded
       // and applies uniformly to artifact, product-profile, and summary calls.
@@ -225,6 +229,16 @@ export function createWorkerEnvSchema(environment: string | undefined) {
             "AZURE_OPENAI_ENDPOINT + AZURE_OPENAI_DEPLOYMENT + OPENAI_API_VERSION, or none.",
         });
       }
+      // Azure wins when complete, so a base URL next to it would be silently
+      // ignored. Refuse the mix instead of guessing which host was intended.
+      if (env.OPENAI_BASE_URL && azureCount > 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["OPENAI_BASE_URL"],
+          message:
+            "OPENAI_BASE_URL applies only to direct OpenAI; remove it or the Azure OpenAI set.",
+        });
+      }
       if (!hasDirect && !hasAzure) {
         ctx.addIssue({
           code: "custom",
@@ -275,7 +289,7 @@ export const EnvSchema = createWorkerEnvSchema(process.env["NODE_ENV"]);
 
 export type WorkerEnv = z.infer<typeof EnvSchema>;
 
-/** Resolved OpenAI-provider client options (direct api.openai.com or Azure-hosted). */
+/** Resolved OpenAI-provider client options (direct api.openai.com, an OpenAI-compatible base, or Azure-hosted). */
 export interface LlmClientConfig {
   readonly apiKey: string;
   readonly model: string;
@@ -308,6 +322,18 @@ export function resolveLlmClientConfig(env: WorkerEnv): LlmClientConfig {
       temperature: env.OPENAI_TEMPERATURE,
       baseUrl: endpoint.toString(),
       authScheme: "api-key",
+    };
+  }
+  if (env.OPENAI_BASE_URL) {
+    const endpoint = new URL(env.OPENAI_BASE_URL);
+    const prefix = endpoint.pathname.replace(/\/+$/, "");
+    endpoint.pathname = `${prefix}/chat/completions`;
+    return {
+      apiKey: env.OPENAI_API_KEY!,
+      model: env.OPENAI_MODEL!,
+      temperature: env.OPENAI_TEMPERATURE,
+      baseUrl: endpoint.toString(),
+      authScheme: "bearer",
     };
   }
   return {
